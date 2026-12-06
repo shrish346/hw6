@@ -4,6 +4,9 @@
   "description": "Assignment 5",
   "main": "/src/server/index.js",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "body-parser": "^2.2.0",
@@ -28,7 +31,8 @@
   },
   "scripts": {
     "build": "webpack",
-    "start": "node --watch ./src/server/index.js",
+    "start": "node ./src/server/index.js",
+    "dev": "node --watch ./src/server/index.js",
     "start-test": "cross-env NODE_ENV=test node ./src/server/index.js",
     "test": "cross-env NODE_ENV=test node --test --test-concurrency=1"
   },
