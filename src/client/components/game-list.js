@@ -1,83 +1,69 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { Fragment } from "react";
+import React from "react";
 import { NavLink } from "react-router";
-import styled from "styled-components";
 
-const Game = ({ game }) => {
-  const date = new Date(game.start);
-  const url = `/${game.active ? "game" : "staus"}/${game.id}`;
-  return (
-    <tr>
-      <td>
-        <NavLink to={url}>{game.active ? "Active" : "Complete"}</NavLink>
-      </td>
-      <td>{date.toLocaleString()}</td>
-      <td>{game.moves}</td>
-      <td>{game.score}</td>
-      <td>{game.game}</td>
-    </tr>
-  );
+const StatusTag = ({ game }) => {
+  if (game.active) return <strong className="sc-tag">In progress</strong>;
+  if (game.won) return <strong className="sc-tag sc-tag--green">Won</strong>;
+  return <strong className="sc-tag sc-tag--grey">Ended</strong>;
 };
 
-const GameHeaderBase = styled.div`
-  display: flex;
-  margin: 1em;
-  & > a {
-    margin-right: 1em;
-  }
-  & > h4 {
-    margin: 0;
-    flex-grow: 1;
-  }
-`;
+const Game = ({ game }) => (
+  <tr>
+    <td>
+      <StatusTag game={game} />
+    </td>
+    <td className="sc-table__optional">
+      {new Date(game.start).toLocaleString()}
+    </td>
+    <td className="sc-table__numeric">{game.moves}</td>
+    <td className="sc-table__numeric">{game.score}</td>
+    <td>
+      {game.active ? (
+        <NavLink className="sc-link" to={`/game/${game.id}`}>
+          Continue
+        </NavLink>
+      ) : null}{" "}
+      <NavLink className="sc-link" to={`/results/${game.id}`}>
+        Results
+      </NavLink>
+    </td>
+  </tr>
+);
 
-const GameHeader = ({ count, toCreateGame }) => {
-  return (
-    <GameHeaderBase>
-      <h4>
-        Games ({count}
-        ):
-      </h4>
+export const GameList = ({ games, toCreateGame }) => (
+  <>
+    <div className="sc-section-header">
+      <h2 className="sc-heading-l">Games ({games.length})</h2>
       {toCreateGame ? (
-        <NavLink id="startLink" style={{ marginBottom: "1em" }} to="/start">
-          Start new game
+        <NavLink id="startLink" className="sc-button" to="/start">
+          Start a new game
         </NavLink>
       ) : null}
-    </GameHeaderBase>
-  );
-};
-
-const GameTable = styled.table`
-  width: 100%;
-  text-align: center;
-  @media (max-width: 499px) {
-    & > tbody > tr > td:nth-of-type(2),
-    & > thead > tr > th:nth-of-type(2) {
-      display: none;
-    }
-  }
-`;
-
-export const GameList = ({ games, toCreateGame }) => {
-  // Build array of games
-  let gameList = games.map((game, index) => <Game key={index} game={game} />);
-  return (
-    <Fragment>
-      <GameHeader count={games.length} toCreateGame={toCreateGame} />
-      <GameTable>
+    </div>
+    {games.length === 0 ? (
+      <p className="sc-body sc-hint">No games played yet.</p>
+    ) : (
+      <table className="sc-table">
         <thead>
           <tr>
             <th>Status</th>
-            <th>Start Date</th>
-            <th># of Moves</th>
-            <th>Score</th>
-            <th>Game Type</th>
+            <th className="sc-table__optional">Started</th>
+            <th className="sc-table__numeric">Moves</th>
+            <th className="sc-table__numeric">Score</th>
+            <th>
+              <span className="sc-visually-hidden">Links</span>
+            </th>
           </tr>
         </thead>
-        <tbody>{gameList}</tbody>
-      </GameTable>
-    </Fragment>
-  );
-};
+        <tbody>
+          {[...games].reverse().map((game) => (
+            <Game key={game.id} game={game} />
+          ))}
+        </tbody>
+      </table>
+    )}
+  </>
+);

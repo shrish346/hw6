@@ -1,13 +1,12 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import styled from "styled-components";
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
 import "./base.css";
-import { Header } from "./components/header.js";
+import { Footer, Header } from "./components/header.js";
 import { Landing } from "./components/landing.js";
 import { Login } from "./components/login.js";
 import { Logout } from "./components/logout.js";
@@ -16,6 +15,7 @@ import { Profile } from "./components/profile.js";
 import { Start } from "./components/start.js";
 import { Results } from "./components/results.js";
 import { Game } from "./components/game.js";
+import { Edit } from "./components/edit.js";
 
 const defaultUser = {
   username: "",
@@ -26,45 +26,18 @@ const defaultUser = {
   games: [],
 };
 
-const GridBase = styled.div`
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: auto auto auto;
-  grid-template-areas:
-    "hd"
-    "main"
-    "ft";
-
-  @media (min-width: 500px) {
-    grid-template-columns: 40px 50px 1fr 50px 40px;
-    grid-template-rows: auto auto auto;
-    grid-template-areas:
-      "hd hd hd hd hd"
-      "sb sb main main main"
-      "ft ft ft ft ft";
-  }
-`;
-
 /***
- *
- * @param user
- * @param children
- * @returns {JSX.Element|*}
- * @constructor
+ * Only render children for a logged-in user, otherwise go to the login page
  */
 const ReqUser = ({ user, children }) =>
   !user || user.username === "" ? (
-    <NavLink to={"/login"} replace={true} />
+    <Navigate to="/login" replace={true} />
   ) : (
     children
   );
 
 /***
  * Is the user logged in or not
- * @param loggedIn
- * @param username
- * @returns {JSX.Element}
- * @constructor
  */
 const CheckRegister = ({ loggedIn, username }) =>
   loggedIn ? (
@@ -75,14 +48,11 @@ const CheckRegister = ({ loggedIn, username }) =>
 
 /***
  * Main application entry point
- * @returns {JSX.Element}
- * @constructor
  */
 const MyApp = () => {
-  // If the user has logged in, grab info from sessionStorage
+  // If the user has logged in, grab info from localStorage
   const data = localStorage.getItem("user");
   let [state, setState] = useState(data ? JSON.parse(data) : defaultUser);
-  console.log(`Starting as user: ${state.username}`);
 
   // Helper to check if the user is logged in or not
   const loggedIn = () => {
@@ -99,42 +69,67 @@ const MyApp = () => {
 
   // Helper for when a user logs out
   const logOut = () => {
-    // Wipe localStorage
     localStorage.removeItem("user");
-    // Reset user state
     setState(defaultUser);
   };
 
+  // The server session is the source of truth: it may have expired, or a GitHub login just finished
+  useEffect(() => {
+    fetch("/v1/session", { credentials: "include" })
+      .then(async (res) => {
+        if (res.status === 200) await logIn((await res.json()).username);
+        else logOut();
+      })
+      .catch(logOut);
+  }, []);
+
   return (
     <BrowserRouter>
-      <GridBase>
-        <Header user={state.username} email={state.primary_email} />
-        <Routes>
-          <Route index element={<Landing />} />
-          <Route path="/login" element={<Login logIn={logIn} />} />
-          <Route path="/logout" element={<Logout logOut={logOut} />} />
-          <Route
-            path="/register"
-            element={
-              <CheckRegister loggedIn={loggedIn()} username={state.username} />
-            }
-          />
-          <Route
-            path="/profile/:username"
-            element={<Profile currentUser={state.username} />}
-          />
-          <Route
-            path="/start"
-            element={
-              <ReqUser user={state}>
-                <Start />
-              </ReqUser>
-            }
-          />
-          <Route path="/game/:id" element={<Game user={state} />} />
-          <Route path="/results/:id" element={<Results user={state} />} />
-        </Routes>
-      </GridBase>
+      <div className="sc-page">
+        <a className="sc-skip-link sc-link" href="#main-content">
+          Skip to main content
+        </a>
+        <Header user={state} />
+        <main className="sc-main" id="main-content">
+          <Routes>
+            <Route index element={<Landing user={state} />} />
+            <Route path="/login" element={<Login logIn={logIn} />} />
+            <Route path="/logout" element={<Logout logOut={logOut} />} />
+            <Route
+              path="/register"
+              element={
+                <CheckRegister
+                  loggedIn={loggedIn()}
+                  username={state.username}
+                />
+              }
+            />
+            <Route
+              path="/profile/:username"
+              element={<Profile currentUser={state.username} />}
+            />
+            <Route
+              path="/edit"
+              element={
+                <ReqUser user={state}>
+                  <Edit key={state.username} user={state} onSaved={logIn} />
+                </ReqUser>
+              }
+            />
+            <Route
+              path="/start"
+              element={
+                <ReqUser user={state}>
+                  <Start />
+                </ReqUser>
+              }
+            />
+            <Route path="/game/:id" element={<Game user={state} />} />
+            <Route path="/results/:id" element={<Results />} />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
     </BrowserRouter>
   );
 };

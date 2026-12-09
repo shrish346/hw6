@@ -1,8 +1,12 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-export const shuffleCards = (includeJokers = false) => {
-  /* Return an array of 52 cards (if jokers is false, 54 otherwise). Carefully follow the instructions in the README */
+export { validateMove } from "../shared/klondike.js";
+
+/**
+ * A freshly shuffled 52-card deck
+ */
+export const shuffleCards = () => {
   let cards = [];
   ["spades", "clubs", "hearts", "diamonds"].forEach((suit) => {
     ["ace", 2, 3, 4, 5, 6, 7, 8, 9, 10, "jack", "queen", "king"].forEach(
@@ -11,10 +15,6 @@ export const shuffleCards = (includeJokers = false) => {
       },
     );
   });
-  // Add in jokers here
-  if (includeJokers) {
-    /*...*/
-  }
   // Now shuffle
   let deck = [];
   while (cards.length > 0) {
@@ -27,7 +27,7 @@ export const shuffleCards = (includeJokers = false) => {
 };
 
 export const initialState = () => {
-  /* Use the above function.  Generate and return an initial state for a game */
+  /* Deal a new Klondike game: seven tableau piles with the rest in the talon */
   let state = {
     pile1: [],
     pile2: [],
@@ -45,7 +45,7 @@ export const initialState = () => {
   };
 
   // Get the shuffled deck and distribute it to the players
-  const deck = shuffleCards(false);
+  const deck = shuffleCards();
   // Setup the piles
   for (let i = 1; i <= 7; ++i) {
     let card = deck.splice(0, 1)[0];
@@ -70,13 +70,17 @@ export const filterGameForProfile = (game) => ({
   score: game.score,
   won: game.won,
   id: game._id,
-  game: "klondyke",
+  game: game.game,
   start: game.start,
-  state: game.state,
+  end: game.end,
   moves: game.moves,
-  winner: game.winner,
 });
 
 export const filterMoveForResults = (move) => ({
-  ...move,
+  id: move._id,
+  cards: move.cards.map(({ suit, value }) => ({ suit, value })),
+  src: move.src,
+  dst: move.dst,
+  date: move.date,
+  player: move.user.username,
 });

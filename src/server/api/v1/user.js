@@ -12,7 +12,7 @@ const newUserSchema = Joi.object({
   primary_email: Joi.string().lowercase().email().required(),
   first_name: Joi.string().allow(""),
   last_name: Joi.string().allow(""),
-  city: Joi.string().default(""),
+  city: Joi.string().allow("").default(""),
   password: Joi.string().min(8).required(),
 });
 
@@ -65,13 +65,12 @@ export default (app) => {
         primary_email: data.primary_email,
       });
     } catch (err) {
-      // Error if username is already in use
-      if (err.code === 11000) {
-        if (err.message.indexOf("username_1") !== -1)
-          res.status(400).send({ error: "username already in use" });
-        if (err.message.indexOf("primary_email_1") !== -1)
-          res.status(400).send({ error: "email address already in use" });
-      }
+      // Error if username or email is already in use
+      const duplicate = err.code === 11000 ? err.message : "";
+      if (duplicate.includes("username_1"))
+        res.status(400).send({ error: "username already in use" });
+      else if (duplicate.includes("primary_email_1"))
+        res.status(400).send({ error: "email address already in use" });
       // Something else in the username failed
       else res.status(400).send({ error: "invalid username" });
     }

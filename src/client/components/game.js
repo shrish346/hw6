@@ -1,98 +1,150 @@
 /* Copyright G. Hemingway, @2026 - All rights reserved */
 "use strict";
 
-import React, { useState, useEffect } from "react";
-import { useParams } from "react-router";
-import styled from "styled-components";
-import { Pile } from "./pile.js";
+import React, { useEffect, useState } from "react";
+import { NavLink, useNavigate, useParams } from "react-router";
+import { Board } from "./board.js";
+import { ErrorMessage, ModalNotify } from "./shared.js";
+import { useGame } from "../hooks/use-game.js";
+import { findStackMove, noStackMovesLeft } from "../../shared/klondike.js";
 
-const CardRow = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: flex-start;
-  margin-bottom: 2em;
-`;
+const Stats = ({ game }) => (
+  <dl className="sc-stats">
+    <div>
+      <dt>Score</dt>
+      <dd>{game.score}</dd>
+    </div>
+    <div>
+      <dt>Moves</dt>
+      <dd>{game.moves}</dd>
+    </div>
+    <div>
+      <dt>Cards left</dt>
+      <dd>{game.cards_remaining}</dd>
+    </div>
+  </dl>
+);
 
-const CardRowGap = styled.div`
-  flex-grow: 2;
-`;
+const Toolbar = ({ game, controls, onEnd }) => (
+  <div className="sc-toolbar" onClick={(ev) => ev.stopPropagation()}>
+    <button
+      className="sc-button sc-button--secondary"
+      disabled={controls.busy || game.moves === 0}
+      onClick={controls.undo}
+    >
+      Undo
+    </button>
+    <button
+      className="sc-button sc-button--secondary"
+      disabled={controls.busy || !game.redo}
+      onClick={controls.redo}
+    >
+      Redo
+    </button>
+    <button
+      className="sc-button"
+      disabled={controls.busy || !findStackMove(game)}
+      onClick={controls.autocomplete}
+    >
+      Autocomplete
+    </button>
+    <span className="sc-toolbar__spacer" />
+    <NavLink className="sc-link sc-body" to={`/results/${game.id}`}>
+      View results
+    </NavLink>
+    <button
+      className="sc-button sc-button--warning"
+      disabled={controls.busy}
+      onClick={onEnd}
+    >
+      End game
+    </button>
+  </div>
+);
 
-const GameBase = styled.div`
-  grid-row: 2;
-  grid-column: sb / main;
-`;
+const GameOver = ({ game }) => (
+  <div
+    className={`sc-notification ${game.won ? "sc-notification--success" : ""}`}
+  >
+    <h2 className="sc-notification__title">
+      {game.won ? "Success" : "Game over"}
+    </h2>
+    <div className="sc-notification__content">
+      <p className="sc-heading-m">
+        {game.won
+          ? "You won! Every card made it to the foundations."
+          : "This game has ended."}{" "}
+        <NavLink className="sc-link" to={`/results/${game.id}`}>
+          See every move
+        </NavLink>
+      </p>
+    </div>
+  </div>
+);
 
-export const Game = () => {
+export const Game = ({ user }) => {
   const { id } = useParams();
-  let [state, setState] = useState({
-    pile1: [],
-    pile2: [],
-    pile3: [],
-    pile4: [],
-    pile5: [],
-    pile6: [],
-    pile7: [],
-    stack1: [],
-    stack2: [],
-    stack3: [],
-    stack4: [],
-    draw: [],
-    discard: [],
-  });
-  // let [target, setTarget] = useState(undefined);
-  // let [startDrag, setStartDrag] = useState({ x: 0, y: 0 });
+  const navigate = useNavigate();
+  const controls = useGame(id);
+  const { game, selection, error, busy } = controls;
+  const [keepPlaying, setKeepPlaying] = useState(false);
 
+  const playable = !!game && game.active && game.owner === user.username;
+  const stuck = playable && noStackMovesLeft(game);
+  // Ask again only after a foundation move has become possible and then run out
   useEffect(() => {
-    const getGameState = async () => {
-      const response = await fetch(`/v1/game/${id}`);
-      const data = await response.json();
-      setState({
-        pile1: data.pile1,
-        pile2: data.pile2,
-        pile3: data.pile3,
-        pile4: data.pile4,
-        pile5: data.pile5,
-        pile6: data.pile6,
-        pile7: data.pile7,
-        stack1: data.stack1,
-        stack2: data.stack2,
-        stack3: data.stack3,
-        stack4: data.stack4,
-        draw: data.draw,
-        discard: data.discard,
-      });
-    };
-    getGameState().then();
-  }, [id]);
+    if (!stuck) setKeepPlaying(false);
+  }, [stuck]);
 
-  const onClick = (ev) => {
-    let target = ev.target;
-    console.log(target.id);
-  };
+  if (!game)
+    return (
+      <div className="sc-width-container sc-main-wrapper">
+        <ErrorMessage msg={error} />
+      </div>
+    );
 
+  const toResults = () => navigate(`/results/${game.id}`);
+  const endGame = () => controls.endGame().then(toResults);
   return (
-    <GameBase>
-      <CardRow>
-        <Pile cards={state.stack1} spacing={0} onClick={onClick} />
-        <Pile cards={state.stack2} spacing={0} onClick={onClick} />
-        <Pile cards={state.stack3} spacing={0} onClick={onClick} />
-        <Pile cards={state.stack4} spacing={0} onClick={onClick} />
-        <CardRowGap />
-        <Pile cards={state.draw} spacing={0} onClick={onClick} />
-        <Pile cards={state.discard} spacing={0} onClick={onClick} />
-      </CardRow>
-      <CardRow>
-        <Pile cards={state.pile1} onClick={onClick} />
-        <Pile cards={state.pile2} onClick={onClick} />
-        <Pile cards={state.pile3} onClick={onClick} />
-        <Pile cards={state.pile4} onClick={onClick} />
-        <Pile cards={state.pile5} onClick={onClick} />
-        <Pile cards={state.pile6} onClick={onClick} />
-        <Pile cards={state.pile7} onClick={onClick} />
-      </CardRow>
-    </GameBase>
+    <div
+      className="sc-width-container sc-main-wrapper"
+      onClick={controls.clearSelection}
+    >
+      <div className="sc-game-head">
+        <div>
+          <span className="sc-caption-l">
+            {game.owner}'s game · Draw {game.drawCount}
+          </span>
+          <h1 className="sc-heading-l">
+            {game.game[0].toUpperCase() + game.game.slice(1)}
+          </h1>
+        </div>
+        <Stats game={game} />
+      </div>
+      {playable ? (
+        <Toolbar game={game} controls={controls} onEnd={endGame} />
+      ) : null}
+      {!game.active ? <GameOver game={game} /> : null}
+      <ErrorMessage msg={error} />
+      <Board
+        state={game}
+        drawCount={game.drawCount}
+        selection={selection}
+        handlers={playable ? controls.handlers : undefined}
+      />
+      {stuck && !keepPlaying && !busy ? (
+        <ModalNotify msg="No more cards can reach the foundations. Do you want to end the game?">
+          <button className="sc-button sc-button--warning" onClick={endGame}>
+            End game
+          </button>
+          <button
+            className="sc-button sc-button--secondary"
+            onClick={() => setKeepPlaying(true)}
+          >
+            Keep playing
+          </button>
+        </ModalNotify>
+      ) : null}
+    </div>
   );
 };

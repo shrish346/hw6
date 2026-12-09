@@ -2,16 +2,39 @@
 "use strict";
 
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import {
   ErrorMessage,
-  FormBase,
-  FormInput,
-  FormLabel,
-  FormButton,
+  GithubButton,
   ModalNotify,
+  TextField,
 } from "./shared.js";
 import { validPassword, validUsername } from "../../shared/index.js";
+
+const FIELDS = [
+  {
+    id: "username",
+    label: "Username",
+    hint: "4 to 16 letters or numbers",
+    autoComplete: "username",
+  },
+  { id: "first_name", label: "First name", autoComplete: "given-name" },
+  { id: "last_name", label: "Last name", autoComplete: "family-name" },
+  { id: "city", label: "City", autoComplete: "address-level2" },
+  {
+    id: "primary_email",
+    label: "Email address",
+    type: "email",
+    autoComplete: "email",
+  },
+  {
+    id: "password",
+    label: "Password",
+    hint: "At least 8 characters, with upper and lower case letters, a number and one of @ ! # $ % ^",
+    type: "password",
+    autoComplete: "new-password",
+  },
+];
 
 export const Register = () => {
   let navigate = useNavigate();
@@ -40,12 +63,12 @@ export const Register = () => {
     // Make sure the username is valid
     if (ev.target.name === "username") {
       let usernameInvalid = validUsername(ev.target.value);
-      if (usernameInvalid) setError(`Error: ${usernameInvalid.error}`);
+      if (usernameInvalid) setError(usernameInvalid.error);
     }
     // Make sure password is valid
     else if (ev.target.name === "password") {
       let pwdInvalid = validPassword(ev.target.value);
-      if (pwdInvalid) setError(`Error: ${pwdInvalid.error}`);
+      if (pwdInvalid) setError(pwdInvalid.error);
     }
   };
 
@@ -63,87 +86,53 @@ export const Register = () => {
     });
     if (res.ok) {
       // Notify users
-      setNotify(`${state.username} registered.  You will now need to log in.`);
+      setNotify(`${state.username} registered. You will now need to log in.`);
     } else {
       const err = await res.json();
       setError(err.error);
     }
   };
 
-  const onAcceptRegister = () => {
-    navigate("/login");
-  };
-
   return (
-    <div style={{ gridArea: "main" }}>
+    <div className="sc-width-container sc-main-wrapper">
       {notify !== "" ? (
         <ModalNotify
           id="notification"
           msg={notify}
-          onAccept={onAcceptRegister}
+          onAccept={() => navigate("/login")}
         />
       ) : null}
-      <ErrorMessage msg={error} />
-      <FormBase>
-        <FormLabel htmlFor="username">Username:</FormLabel>
-        <FormInput
-          id="username"
-          name="username"
-          placeholder="Username"
-          onChange={onChange}
-          value={state.username}
-        />
-
-        <FormLabel htmlFor="first_name">First Name:</FormLabel>
-        <FormInput
-          id="first_name"
-          name="first_name"
-          placeholder="First Name"
-          onChange={onChange}
-          value={state.first_name}
-        />
-
-        <FormLabel htmlFor="last_name">Last Name:</FormLabel>
-        <FormInput
-          id="last_name"
-          name="last_name"
-          placeholder="Last Name"
-          onChange={onChange}
-          value={state.last_name}
-        />
-
-        <FormLabel htmlFor="city">City:</FormLabel>
-        <FormInput
-          id="city"
-          name="city"
-          placeholder="City"
-          onChange={onChange}
-          value={state.city}
-        />
-
-        <FormLabel htmlFor="primary_email">Email:</FormLabel>
-        <FormInput
-          id="primary_email"
-          name="primary_email"
-          type="email"
-          placeholder="Email Address"
-          onChange={onChange}
-          value={state.primary_email}
-        />
-        <FormLabel htmlFor="password">Password:</FormLabel>
-        <FormInput
-          id="password"
-          name="password"
-          type="password"
-          placeholder="Password"
-          onChange={onChange}
-          value={state.password}
-        />
-        <div />
-        <FormButton id="submitBtn" onClick={onSubmit}>
-          Register
-        </FormButton>
-      </FormBase>
+      <div className="sc-grid sc-grid--two-thirds">
+        <div>
+          <ErrorMessage msg={error} />
+          <h1 className="sc-heading-xl">Create an account</h1>
+          <p className="sc-body">
+            The quickest way is with GitHub. We'll take your username, name,
+            city and email from your GitHub profile.
+          </p>
+          <GithubButton>Register with GitHub</GithubButton>
+          <div className="sc-or">or fill in your details</div>
+          <form onSubmit={onSubmit}>
+            {FIELDS.map((field) => (
+              <TextField
+                key={field.id}
+                {...field}
+                value={state[field.id]}
+                onChange={onChange}
+              />
+            ))}
+            <button id="submitBtn" className="sc-button" type="submit">
+              Create account
+            </button>
+          </form>
+          <p className="sc-body">
+            Already have an account?{" "}
+            <NavLink className="sc-link" to="/login">
+              Log in
+            </NavLink>
+          </p>
+        </div>
+      </div>
     </div>
   );
 };

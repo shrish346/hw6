@@ -26,26 +26,32 @@ const KlondykeGameState = new Schema(
 );
 
 /* Schema for the overall game - not completely Klondyke specific */
-const Game = new Schema({
-  owner: { type: Schema.ObjectId, ref: "User", required: true },
-  start: { type: Date },
-  end: { type: Date },
-  state: { type: KlondykeGameState },
-  game: {
-    type: String,
-    required: true,
-    enum: ["klondike", "pyramid", "canfield", "golf", "yukon", "hearts"],
+const Game = new Schema(
+  {
+    owner: { type: Schema.ObjectId, ref: "User", required: true },
+    start: { type: Date },
+    end: { type: Date },
+    state: { type: KlondykeGameState },
+    // The original deal, used to replay moves for undo/redo and the results page
+    initial: { type: KlondykeGameState },
+    game: {
+      type: String,
+      required: true,
+      enum: ["klondike", "pyramid", "canfield", "golf", "yukon", "hearts"],
+    },
+    active: { type: Boolean, default: true },
+    color: { type: String, default: "red" },
+    drawCount: { type: Number, default: 1 },
+    score: { type: Number, default: 0 },
+    won: { type: Boolean, default: false },
+    moves: { type: Number, default: 0 },
   },
-  active: { type: Boolean, default: true },
-  color: { type: String, default: "red" },
-  drawCount: { type: Number, default: 1 },
-  score: { type: Number, default: 0 },
-  won: { type: Boolean, default: false },
-  moves: { type: Number, default: 0 },
-});
+  // Reject concurrent saves of the same game rather than silently overwriting a move
+  { optimisticConcurrency: true },
+);
 
-Game.pre("validate", async function (next) {
-  this.start = Date.now();
+Game.pre("validate", function () {
+  if (this.isNew) this.start = Date.now();
 });
 
 export default mongoose.model("Game", Game);

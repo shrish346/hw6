@@ -12,14 +12,20 @@ const encryptPassword = (salt, password) =>
 
 const reservedNames = ["password"];
 
+function requiresPassword() {
+  return !this.github_id;
+}
+
 const User = new Schema({
   username: { type: String, required: true, index: { unique: true } },
   primary_email: { type: String, required: true, index: { unique: true } },
   first_name: { type: String, default: "" },
   last_name: { type: String, default: "" },
   city: { type: String, default: "" },
-  hash: { type: String, required: true },
-  salt: { type: String, required: true },
+  // Native accounts need a password; GitHub accounts authenticate through GitHub instead
+  hash: { type: String, required: requiresPassword },
+  salt: { type: String, required: requiresPassword },
+  github_id: { type: Number, index: { unique: true, sparse: true } },
   games: [{ type: Schema.Types.ObjectId, ref: "Game" }],
 });
 
@@ -41,6 +47,7 @@ User.virtual("password").set(function (password) {
 });
 
 User.method("authenticate", function (plainText) {
+  if (!this.hash) return false;
   return encryptPassword(this.salt, plainText) === this.hash;
 });
 

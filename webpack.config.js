@@ -6,11 +6,11 @@ import url from "url";
 
 const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 
-export default {
+// `npm run build` produces a minified production bundle; `npm run build:dev` keeps source maps
+export default (env, argv) => ({
   context: path.join(__dirname, "/src/client"),
   entry: "./main.js",
-  mode: "development",
-  devtool: "eval-source-map",
+  devtool: argv.mode === "production" ? false : "eval-source-map",
   output: {
     filename: "[name].js",
     path: path.resolve(__dirname, "public/js"),
@@ -20,7 +20,8 @@ export default {
       {
         test: /\.js$/,
         exclude: /node_modules/,
-        use: "babel-loader",
+        // Babel picks dev or prod JSX transforms from its env name
+        use: { loader: "babel-loader", options: { envName: argv.mode } },
       },
       {
         test: /\.css$/i,
@@ -29,4 +30,4 @@ export default {
       },
     ],
   },
-};
+});

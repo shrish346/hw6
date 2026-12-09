@@ -2,90 +2,63 @@
 "use strict";
 
 import React, { useState } from "react";
-import styled from "styled-components";
 import { useNavigate } from "react-router";
+import { ErrorMessage } from "./shared.js";
 
-import { ErrorMessage, FormButton } from "./shared.js";
-
-const gameNames = [
+const GAME_OPTIONS = [
   "klondike",
   "pyramid",
   "canfield",
   "golf",
   "yukon",
   "hearts",
+].map((game) => ({
+  value: game,
+  label: game[0].toUpperCase() + game.slice(1),
+}));
+
+const DRAW_OPTIONS = [
+  { value: "Draw 1", label: "Draw 1", hint: "Turn over one card at a time" },
+  { value: "Draw 3", label: "Draw 3", hint: "Turn over three cards: harder" },
 ];
 
-const GameTypesBase = styled.div`
-  display: flex;
-  flex-direction: column;
-  margin-right: 1em;
-`;
+// There is only one card back, but the API (and its provided tests) still require a colour
+const CARD_COLOR = "red";
 
-const GameTypes = ({ game, onChange }) => {
-  const games = gameNames.map((g, i) => (
-    <GameChoice key={i} game={g} selected={game === g} onChange={onChange} />
-  ));
-  return <GameTypesBase>{games}</GameTypesBase>;
-};
-
-const GameLabel = styled.label``;
-
-const GameTypeInput = styled.input``;
-
-const GameChoice = ({ game, selected, onChange }) => {
-  return (
-    <GameLabel>
-      <GameTypeInput
-        type="radio"
-        name="game"
-        value={game}
-        checked={selected}
-        onChange={onChange}
-      />
-      {game}
-    </GameLabel>
-  );
-};
-
-const StartBase = styled.div`
-  grid-area: main;
-  margin: 1em;
-`;
-
-const StartForm = styled.form`
-  display: flex;
-  margin: 1em;
-`;
-
-const StartOptions = styled.div`
-  display: flex;
-  flex-flow: column;
-  & > div {
-    margin-bottom: 1em;
-  }
-  & > div > label {
-    margin-right: 0.5em;
-  }
-`;
+const Radios = ({ legend, name, options, value, onChange, disabled }) => (
+  <fieldset className="sc-fieldset" disabled={disabled}>
+    <legend className="sc-fieldset__legend">{legend}</legend>
+    {options.map((option) => (
+      <div className="sc-radios__item" key={option.value}>
+        <input
+          className="sc-radios__input"
+          type="radio"
+          id={`${name}-${option.value}`}
+          name={name}
+          value={option.value}
+          checked={value === option.value}
+          onChange={onChange}
+        />
+        <label className="sc-radios__label" htmlFor={`${name}-${option.value}`}>
+          {option.label}
+          {option.hint ? (
+            <span className="sc-radios__hint">{option.hint}</span>
+          ) : null}
+        </label>
+      </div>
+    ))}
+  </fieldset>
+);
 
 export const Start = () => {
   let navigate = useNavigate();
-  let [state, setState] = useState({
-    game: "klondike",
-    draw: "Draw 1",
-    color: "Red",
-  });
+  let [state, setState] = useState({ game: "klondike", draw: "Draw 1" });
   let [error, setError] = useState("");
 
   const onSubmit = async (ev) => {
     ev.preventDefault();
     const response = await fetch("/v1/game", {
-      body: JSON.stringify({
-        game: state.game,
-        draw: state.draw,
-        color: state.color,
-      }),
+      body: JSON.stringify({ ...state, color: CARD_COLOR }),
       method: "POST",
       credentials: "include",
       headers: {
@@ -96,7 +69,7 @@ export const Start = () => {
     if (response.ok) {
       navigate(`/game/${data.id}`);
     } else {
-      setError(`Error: ${data.error}`);
+      setError(data.error);
     }
   };
 
@@ -107,42 +80,33 @@ export const Start = () => {
     });
 
   return (
-    <StartBase>
-      <ErrorMessage msg={error} />
-      <h4>Create New Game</h4>
-      <StartForm>
-        <GameTypes game={state.game} onChange={onChange} />
-        <StartOptions>
-          <div>
-            <label htmlFor="draw">Draw:</label>
-            <select
-              id="draw"
-              name="draw"
-              disabled={"hearts" === state.game}
-              onChange={onChange}
-            >
-              <option>Draw 1</option>
-              <option>Draw 3</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="color">Card Color:</label>
-            <select id="color" name="color" onChange={onChange}>
-              <option>Red</option>
-              <option>Green</option>
-              <option>Blue</option>
-              <option>Magical</option>
-            </select>
-          </div>
-        </StartOptions>
-      </StartForm>
-      <FormButton id="startBtn" onClick={onSubmit}>
-        Start
-      </FormButton>
-    </StartBase>
+    <div className="sc-width-container sc-main-wrapper">
+      <div className="sc-grid sc-grid--two-thirds">
+        <form onSubmit={onSubmit}>
+          <ErrorMessage msg={error} />
+          <h1 className="sc-heading-xl">Start a new game</h1>
+          <Radios
+            legend="Which game do you want to play?"
+            name="game"
+            options={GAME_OPTIONS}
+            value={state.game}
+            onChange={onChange}
+          />
+          <Radios
+            legend="How many cards do you want to draw?"
+            name="draw"
+            options={DRAW_OPTIONS}
+            value={state.draw}
+            onChange={onChange}
+            disabled={state.game === "hearts"}
+          />
+          <button id="startBtn" className="sc-button" type="submit">
+            Start game
+          </button>
+        </form>
+      </div>
+    </div>
   );
 };
-
-Start.propTypes = {};
 
 export default Start;

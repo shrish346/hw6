@@ -9,11 +9,12 @@ import session from "express-session";
 import mongoose from "mongoose";
 import envConfig from "simple-env-config";
 
-import routes from "./api/index.js";
-import Game from "./models/game.js";
-import Move from "./models/move.js";
-import User from "./models/user.js";
 import url from "url";
+import routes from "./api/index.js";
+// Register the data models with mongoose before the routes look them up
+import "./models/game.js";
+import "./models/move.js";
+import "./models/user.js";
 
 const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 const env = process.env.NODE_ENV ? process.env.NODE_ENV : "dev";
@@ -33,16 +34,17 @@ const setupServer = async () => {
   app.use(logger("dev"));
   app.use(express.static(path.join(__dirname, "../../public")));
   // Setup pipeline session support
-  app.store = session({
-    name: "session",
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      path: "/",
-    },
-  });
-  app.use(app.store);
+  app.use(
+    session({
+      name: "session",
+      secret: sessionSecret,
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        path: "/",
+      },
+    }),
+  );
   // Finish with the body parser
   app.use(bodyParser.urlencoded({ extended: true }));
   app.use(bodyParser.json());
@@ -56,16 +58,9 @@ const setupServer = async () => {
     // Log only the host so credentials never land in the deploy logs
     console.log(`MongoDB connected: ${mongoose.connection.host}`);
   } catch (err) {
-    console.log(err);
+    console.log(`MongoDB connection failed: ${err.message}`);
     process.exit(-1);
   }
-
-  // Import our Data Models
-  app.models = {
-    Game,
-    Move,
-    User,
-  };
 
   // Import our routes
   routes(app);
@@ -77,13 +72,9 @@ const setupServer = async () => {
   });
 
   // Run the server itself
-  let server;
-  server = app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`Klondike ${env} listening on: ${server.address().port}`);
   });
 };
 
-/**********************************************************************************************************/
-
-// Run the server
-setupServer().then();
+setupServer();
