@@ -81,10 +81,7 @@ export const Landing = ({ user }) => (
   <>
     <div className="sc-hero">
       <div className="sc-width-container">
-        <h1 className="sc-heading-xl">Please test these features</h1>
-        <p className="sc-body-l">
-          Everything below is finished and ready for Derby Day.
-        </p>
+        <h1 className="sc-heading-xl">Klondike</h1>
         <div className="sc-button-group">
           {user.username ? (
             <NavLink className="sc-button sc-button--inverse" to="/start">
